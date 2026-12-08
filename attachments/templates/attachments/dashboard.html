@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Email Automation Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #172033;
+        }
+
+        header {
+            background: #101b30;
+            color: white;
+            padding: 22px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        header a {
+            color: #cbd5e1;
+        }
+
+        main {
+            max-width: 1400px;
+            margin: auto;
+            padding: 28px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(170px, 1fr));
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .card span {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            margin: 10px 0 0;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 22px;
+            border: 1px solid #e2e8f0;
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        button, .btn {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 14px;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .secondary {
+            background: #475569;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 14px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background: #f8fafc;
+        }
+
+        .pagination {
+            margin-top: 24px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Email Automation</h2>
+    <a href="/admin/">Admin Panel</a>
+</header>
+
+<main>
+
+    <h1>Attachment Dashboard</h1>
+
+    <section class="stats">
+
+        <div class="card">
+            <span>Processed Emails</span>
+            <h2>{{ email_count }}</h2>
+        </div>
+
+        <div class="card">
+            <span>Total Attachments</span>
+            <h2>{{ attachment_count }}</h2>
+        </div>
+
+        <div class="card">
+            <span>Unique Files</span>
+            <h2>{{ file_count }}</h2>
+        </div>
+
+        <div class="card">
+            <span>Stored Data</span>
+            <h2>{{ storage_mb }} MiB</h2>
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Downloaded Attachments</h2>
+
+        <form method="get">
+            <input type="search"
+                   name="q"
+                   value="{{ query }}"
+                   placeholder="Search filename, sender or subject">
+
+            <button type="submit">Search</button>
+        </form>
+
+        <div class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Filename</th>
+                        <th>Sender</th>
+                        <th>Subject</th>
+                        <th>Size</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in page %}
+
+                    <tr>
+                        <td>{{ item.original_name }}</td>
+                        <td>{{ item.email.sender }}</td>
+                        <td>{{ item.email.subject }}</td>
+                        <td>{{ item.file.size|filesizeformat }}</td>
+
+                        <td>
+                            {% if item.content_type == "application/pdf" or item.content_type == "image/jpeg" or item.content_type == "image/png" %}
+
+                            <a class="btn secondary"
+                               href="{% url 'preview' item.id %}"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                Preview
+                            </a>
+
+                            {% endif %}
+
+                            <a class="btn"
+                               href="{% url 'download' item.id %}">
+                                Download
+                            </a>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="5">
+                            No attachments found.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+        </div>
+
+        <div class="pagination">
+
+            {% if page.has_previous %}
+                <a href="?q={{ query|urlencode }}&page={{ page.previous_page_number }}">
+                    Previous
+                </a>
+            {% endif %}
+
+            <span>
+                Page {{ page.number }}
+                of {{ page.paginator.num_pages }}
+            </span>
+
+            {% if page.has_next %}
+                <a href="?q={{ query|urlencode }}&page={{ page.next_page_number }}">
+                    Next
+                </a>
+            {% endif %}
+
+        </div>
+
+    </section>
+
+</main>
+
+</body>
+</html>
